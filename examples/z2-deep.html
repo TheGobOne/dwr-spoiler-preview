@@ -364,6 +364,13 @@ function monsterImg(id, h = 28) {
   return `<img class="spr" src="${monsterDataUrls[id]}" width="${w}" height="${hh}" alt="${esc(D.enemies[id]?.name||'')}">`;
 }
 
+function enemyAbBadges(e) {
+  const abs = [];
+  if (e.ab1Pct) abs.push(`<span class="tag rolled" style="font-size:13px;padding:1px 6px">${esc(e.ab1Name)} ${e.ab1Pct}%</span>`);
+  if (e.ab2Pct) abs.push(`<span class="tag guard" style="font-size:13px;padding:1px 6px">${esc(e.ab2Name)} ${e.ab2Pct}%</span>`);
+  return abs.join(" ");
+}
+
 function enemyBtn(id, opts = {}) {
   const e = D.enemies[id];
   if (!e) return "";
@@ -373,7 +380,10 @@ function enemyBtn(id, opts = {}) {
     ? `<span class="tag guard">${esc(e.name)}</span>`
     : `<span class="en-name">${opts.bold ? `<b>${esc(e.name)}</b>` : esc(e.name)}</span>`;
   const extra = opts.extra ? ` <span style="color:var(--muted);font-size:16px">${opts.extra}</span>` : "";
-  return `<button type="button" class="en-link" data-enemy-card="${id}" title="Click for ${esc(e.name)} stats, abilities &amp; zones">${img}${label}${extra}</button>`;
+  const body = opts.sub
+    ? `<span style="display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start"><span>${label}${extra}</span><span style="display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center">${opts.sub}</span></span>`
+    : `${label}${extra}`;
+  return `<button type="button" class="en-link" data-enemy-card="${id}" title="Click for ${esc(e.name)} stats, abilities &amp; zones">${img}${body}</button>`;
 }
 
 function getHeroCalcState() {
@@ -956,10 +966,10 @@ function inspectOverworldAt(tx, ty) {
 
   if (grp) {
     const uniq = [...new Set(grp.enemies)];
-    html += `<div class="sec"><h4><button type="button" class="xlink" data-jump-zone="${z}">Zone ${z} Monsters</button> (Cell ${zx}, ${zy})</h4><div style="display:flex;flex-direction:column;gap:5px">` +
+    html += `<div class="sec"><h4><button type="button" class="xlink" data-jump-zone="${z}">Zone ${z} Monsters</button> (Cell ${zx}, ${zy})</h4><div style="display:flex;flex-direction:column;gap:7px">` +
       uniq.map(eid => {
         const e = D.enemies[eid];
-        return `<div>${enemyBtn(eid, { h: 24, bold: true, extra: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G` })}</div>`;
+        return `<div>${enemyBtn(eid, { h: 24, bold: true, extra: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
       }).join("") + `</div></div>`;
   }
   box.innerHTML = html;
@@ -1312,8 +1322,11 @@ function renderFloorInspector(fl) {
   if (fl.zone >= 0) {
     const grp = D.zones.groups[fl.zone];
     const uniq = [...new Set(grp.enemies)];
-    html += `<div class="sec"><h4><button type="button" class="xlink" data-jump-zone="${fl.zone}">Zone ${fl.zone} Monsters</button></h4><div style="display:flex;flex-direction:column;gap:4px">` +
-      uniq.map(eid => `<div>${enemyBtn(eid, { h: 22 })}</div>`).join("") + `</div></div>`;
+    html += `<div class="sec"><h4><button type="button" class="xlink" data-jump-zone="${fl.zone}">Zone ${fl.zone} Monsters</button></h4><div style="display:flex;flex-direction:column;gap:6px">` +
+      uniq.map(eid => {
+        const e = D.enemies[eid];
+        return `<div>${enemyBtn(eid, { h: 22, bold: true, extra: `HP ${e.hp} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
+      }).join("") + `</div></div>`;
   }
   box.innerHTML = html;
 }
