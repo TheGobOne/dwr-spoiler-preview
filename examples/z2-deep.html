@@ -2755,10 +2755,31 @@ function renderFlags() {
       </div>
     </div>`;
 
-  /* Audio & Music (always visible here so Flute Song is never hidden) */
-  const musicMode = D.special.music.disabled ? "Disabled" : D.special.music.randomized ? "Randomized" : "Vanilla";
-  const customPack = flagByName("Custom Music Pack")?.on;
-  const musicTableHtml = (D.special.music.randomized && !D.special.music.disabled) ? `
+  /* Audio & Music (always visible here so Fairy Flute & Custom Music tracks are clear) */
+  const customTracks = Array.isArray(D.special.music.customTracks) ? D.special.music.customTracks : [];
+  const hasCustomPack = !D.special.music.disabled && (customTracks.length > 0 || !!D.special.music.customPack || !!flagByName("Custom Music Pack")?.on);
+  const musicMode = D.special.music.disabled
+    ? "Disabled"
+    : hasCustomPack
+      ? (customTracks.length ? `Custom Music Pack (${customTracks.length} ${customTracks.length === 1 ? "track" : "tracks"})` : "Custom Music Pack")
+      : D.special.music.randomized ? "Randomized" : "Vanilla";
+  const fluteIsRand = !!flagByName("Randomize Flute Music")?.on || (D.special.fluteSong && D.special.fluteSong !== "Vanilla");
+
+  const customMusicTableHtml = (customTracks.length > 0 && !D.special.music.disabled) ? (() => {
+    const renderHalf = list => `
+      <div class="tbl-scroll"><table>
+        <thead><tr><th style="width:180px">Slot</th><th>Track</th></tr></thead>
+        <tbody>${list.map(t => `<tr title="Bank ${t.bank} (${t.size} B)">
+          <td style="color:var(--soft)">${esc(t.slot)}</td>
+          <td><b>${esc(t.title)}</b></td>
+        </tr>`).join("")}</tbody>
+      </table></div>`;
+    if (customTracks.length <= 6) return `<div style="margin-top:12px">${renderHalf(customTracks)}</div>`;
+    const mid = Math.ceil(customTracks.length / 2);
+    return `<div class="grid2" style="margin-top:12px">${renderHalf(customTracks.slice(0, mid))}${renderHalf(customTracks.slice(mid))}</div>`;
+  })() : (hasCustomPack ? `<div style="margin-top:10px;color:var(--muted);font-size:13.5px">Custom Music Pack active (re-roll on the latest build to list individual tracks).</div>` : "");
+
+  const musicTableHtml = (D.special.music.randomized && !D.special.music.disabled && !hasCustomPack) ? `
     <div class="grid2" style="margin-top:12px">
       ${[D.special.music.tracks.slice(0, 15), D.special.music.tracks.slice(15)].map(half => `
         <div class="tbl-scroll"><table>
@@ -2773,14 +2794,14 @@ function renderFlags() {
 
   const audioHtml = wrapVeil("fl_music", "Audio & Music", `
     <div class="summary-strip" style="margin-bottom:0">
-      <span class="pill cyan">Flute Song <b>${esc(D.special.fluteSong)}</b></span>
-      <span class="pill">Music <b>${esc(musicMode)}</b></span>
-      ${D.special.music.randomized && !D.special.music.disabled ? `
+      <span class="pill ${hasCustomPack ? 'ok' : D.special.music.disabled ? 'warn' : ''}">Music <b>${esc(musicMode)}</b></span>
+      <span class="pill ${fluteIsRand ? 'cyan' : ''}" title="Built-in Fairy Flute tune (controlled by Randomize Flute Music, not custom music packs)">Fairy Flute <b>${esc(D.special.fluteSong)}</b>${fluteIsRand ? ' <span style="color:var(--muted);font-size:12.5px">(built-in)</span>' : ''}</span>
+      ${D.special.music.randomized && !D.special.music.disabled && !hasCustomPack ? `
         <span class="pill">Battle <b>${esc(D.special.music.battleSong)}</b></span>
         <span class="pill purple">DL Battle <b>${esc(D.special.music.dlBattleSong)}</b></span>
       ` : ''}
-      ${customPack ? '<span class="pill ok"><b>Custom Music Pack</b></span>' : ''}
     </div>
+    ${customMusicTableHtml}
     ${musicTableHtml}
   `);
 
@@ -2851,6 +2872,9 @@ function buildSearchIndex() {
   for (const sp of D.spells) idx.push({ cat: "Spell", text: `${sp.name} (Lv ${sp.level}, ${sp.mp} MP)`, sub: sp.vanillaName, go: () => switchTab("hero") });
   for (const v of D.vendors) idx.push({ cat: "Vendor", text: `${v.kind} in ${v.toMapName}`, sub: `from ${v.fromMapName}`, go: () => jumpToFloor(v.toMap, v.toX, v.toY) });
   for (const kp of D.stairs.keyPaths) idx.push({ cat: "Route", text: `${kp.label} via ${kp.entrance}`, sub: `${kp.steps} steps`, go: () => switchTab("stairs") });
+  if (Array.isArray(D.special.music.customTracks)) {
+    for (const t of D.special.music.customTracks) idx.push({ cat: "Music", text: t.title, sub: t.slot, go: () => switchTab("flags") });
+  }
   return idx;
 }
 
@@ -2928,6 +2952,11 @@ function buildPlainText() {
     lines.push("");
     lines.push("== Dungeon Routes ==");
     for (const kp of D.stairs.keyPaths) lines.push(`  ${kp.label.padEnd(24)} from ${kp.entrance}: ${kp.hops.map(h=>h.label).join(" > ")}${kp.hops.length ? " > " : ""}(${kp.targetMapName})`);
+  }
+  if (Array.isArray(D.special.music.customTracks) && D.special.music.customTracks.length) {
+    lines.push("");
+    lines.push("== Custom Music Pack ==");
+    for (const t of D.special.music.customTracks) lines.push(`  ${t.slot.padEnd(22)} ${t.title}`);
   }
   if (D.special.notes.trim()) {
     lines.push("");
