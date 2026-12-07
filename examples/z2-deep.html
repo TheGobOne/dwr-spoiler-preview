@@ -205,7 +205,7 @@ tr.group-row td{background:#191d33;color:var(--cyan);font-weight:700;letter-spac
 .zchip.z0:hover{background:var(--green);color:#000}
 .zchip.gd{border-color:var(--red);background:#2a0b0b;color:var(--red)}
 .zchip.gd:hover{background:var(--red);color:#000}
-.en-link{background:none;border:0;padding:2px 5px;margin:0;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left;border-radius:4px}
+.en-link{background:none;border:0;padding:2px 5px;margin:0;color:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left;border-radius:4px;max-width:100%}
 .en-link:hover{background:#23294d;color:var(--gold)}
 .en-link:hover .en-name{text-decoration:underline;color:var(--gold)}
 .en-link .tag.guard{cursor:pointer}
@@ -381,8 +381,8 @@ function enemyBtn(id, opts = {}) {
     : `<span class="en-name">${opts.bold ? `<b>${esc(e.name)}</b>` : esc(e.name)}</span>`;
   const extra = opts.extra ? ` <span style="color:var(--muted);font-size:16px">${opts.extra}</span>` : "";
   const body = opts.sub
-    ? `<span style="display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start"><span>${label}${extra}</span><span style="display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center">${opts.sub}</span></span>`
-    : `${label}${extra}`;
+    ? `<span style="display:inline-flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0"><span style="line-height:1.25">${label}${extra}</span><span style="display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center">${opts.sub}</span></span>`
+    : `<span style="min-width:0;line-height:1.25">${label}${extra}</span>`;
   return `<button type="button" class="en-link" data-enemy-card="${id}" title="Click for ${esc(e.name)} stats, abilities &amp; zones">${img}${body}</button>`;
 }
 
@@ -1916,7 +1916,7 @@ function renderZones() {
         <td>${e.fixed ? '<span class="tag diff">Fixed Spike</span>' : '<span class="tag guard">Treasure Guard</span>'}</td>
         <td><b>${esc(e.place)}</b></td>
         <td>(${e.x}, ${e.y})</td>
-        <td>${enemyBtn(e.enemyId, { h: 24, bold: true })}</td>
+        <td>${enemyBtn(e.enemyId, { h: 24, bold: true, sub: enemyAbBadges(D.enemies[e.enemyId]) })}</td>
         <td>${esc(e.guardsItem)}</td>
         <td>${e.map === 1 ? `<button class="btn sm" data-jump-ow="${e.x},${e.y},${esc(e.enemy)}">Map</button>` : `<button class="btn sm" data-jump-floor="${e.map},${e.x},${e.y}">Floor</button>`}</td>
       </tr>`).join("")}</tbody>
@@ -1939,7 +1939,7 @@ function renderZones() {
       ${fls ? `<div style="font-size:16px;color:var(--cyan);margin-bottom:8px">Dungeon floors: ${fls}</div>` : ''}
       <div style="display:flex;flex-direction:column;gap:8px">${grp.enemies.map((id, slot) => {
         const e = D.enemies[id];
-        return `<div>${enemyBtn(id, { h: 30, bold: true, extra: `Slot ${slot+1} | HP ${e.hp} | Str ${e.str} | Def ${e.agi} | XP ${e.xp} | ${e.gold}G` })}</div>`;
+        return `<div>${enemyBtn(id, { h: 30, bold: true, extra: `Slot ${slot+1} | HP ${e.hp} | Str ${e.str} | Def ${e.agi} | XP ${e.xp} | ${e.gold}G`, sub: enemyAbBadges(e) })}</div>`;
       }).join("")}</div>`;
   };
   drawZoneGridFn = drawGrid;
