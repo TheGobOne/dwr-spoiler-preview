@@ -81,6 +81,7 @@ const EXAMPLES = [
     "file": "examples/chaos-earth.html"
   }
 ];
+const CACHE_V = "2";
 const sel = document.getElementById("picker");
 const frame = document.getElementById("frame");
 const link = document.getElementById("direct-link");
@@ -88,8 +89,9 @@ sel.innerHTML = EXAMPLES.map(e => `<option value="${e.id}">${e.name}</option>`).
 function load(id) {
   const ex = EXAMPLES.find(e => e.id === id) || EXAMPLES[0];
   sel.value = ex.id;
-  frame.src = ex.file;
-  link.href = ex.file;
+  const url = ex.file + "?v=" + CACHE_V;
+  frame.src = url;
+  link.href = url;
   if (location.hash.slice(1) !== ex.id) history.replaceState(null, "", "#" + ex.id);
 }
 sel.onchange = () => load(sel.value);
